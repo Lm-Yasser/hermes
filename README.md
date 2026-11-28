@@ -124,6 +124,15 @@ Les rapports (JSON + Markdown) sont écrits dans `reports/`.
 
 ---
 
+## Rapport de conseil
+
+Les constats techniques du scanner sont traduits en livrable de conseil :
+[docs/rapport-conseil/HERMES-rapport-conseil.pdf](docs/rapport-conseil/HERMES-rapport-conseil.pdf) —
+synthèse exécutive, registre des risques, matrice probabilité × impact, recommandations regroupées en
+chantiers et feuille de route de remédiation.
+
+---
+
 ## Statut vérifié
 
 | Élément | État |

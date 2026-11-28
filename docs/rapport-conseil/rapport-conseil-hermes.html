@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>HERMES — Rapport de conseil : sécurité du cœur 5G</title>
+<style>
+@page { size: A4; margin: 16mm 16mm 15mm 16mm; }
+:root { --navy:#1f2a5a; --crit:#b3261e; --high:#e07a1f; --med:#e8c547; --low:#6aa84f; --mute:#5b6070; --line:#d9dce5; }
+* { box-sizing: border-box; }
+body { font-family: Helvetica, Arial, sans-serif; font-size: 9.6pt; line-height: 1.42; color:#16181d; margin:0; }
+h1 { font-size: 20pt; color: var(--navy); margin: 0 0 2px; }
+h2 { font-size: 13pt; color: var(--navy); margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 1.5px solid var(--navy); }
+h3 { font-size: 10.5pt; color: var(--navy); margin: 12px 0 4px; }
+p { margin: 0 0 6px; }
+.sub { color: var(--mute); font-size: 10pt; margin-bottom: 10px; }
+.meta { width:100%; border-collapse: collapse; font-size: 9pt; margin: 8px 0 4px; }
+.meta td { padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.meta td:first-child { color: var(--mute); width: 32%; }
+.box { border-left: 4px solid var(--navy); background:#f3f5fa; padding: 8px 10px; margin: 8px 0; }
+.box.warn { border-color: var(--crit); background:#fbf0ef; }
+.kpis { display:flex; gap:8px; margin: 8px 0; }
+.kpi { flex:1; border:1px solid var(--line); border-radius:4px; padding:6px 8px; }
+.kpi b { display:block; font-size: 16pt; color: var(--navy); }
+.kpi span { color: var(--mute); font-size: 8.5pt; }
+table.t { width:100%; border-collapse: collapse; font-size: 8.6pt; margin: 6px 0 8px; }
+table.t th { background: var(--navy); color:#fff; text-align:left; padding: 4px 5px; font-weight: bold; }
+table.t td { border-bottom: 1px solid var(--line); padding: 4px 5px; vertical-align: top; }
+table.t td:first-child { white-space: nowrap; }
+.tag { display:inline-block; padding: 1px 6px; border-radius: 3px; font-weight:bold; font-size: 8pt; color:#fff; }
+.c { background: var(--crit); } .h { background: var(--high); } .m { background: var(--med); color:#222; } .l { background: var(--low); }
+.matrix { border-collapse: collapse; margin: 6px auto 4px; font-size: 8.4pt; }
+.matrix td, .matrix th { width: 74px; height: 40px; text-align:center; border:1px solid #fff; padding:2px; }
+.matrix th { background:none; color: var(--mute); font-weight: normal; }
+.z1 { background:#d9ead3; } .z2 { background:#fff2cc; } .z3 { background:#fce5cd; } .z4 { background:#f4c7c3; }
+.matrix b { font-size: 8.6pt; }
+.legend { text-align:center; color: var(--mute); font-size: 8.3pt; }
+.pb { page-break-before: always; }
+ul { margin: 2px 0 6px; padding-left: 16px; } li { margin-bottom: 2px; }
+.small { font-size: 8.4pt; color: var(--mute); }
+</style></head><body>
+
+<h1>HERMES — Rapport de conseil</h1>
+<div class="sub">Sécurité de l'architecture Service-Based d'un cœur 5G · Synthèse des risques et feuille de route de remédiation</div>
+
+<table class="meta">
+<tr><td>Auteur</td><td>Yasser Lmoudden — élève ingénieur Réseaux &amp; Télécoms, EMI</td></tr>
+<tr><td>Périmètre</td><td>Cœur 5G de laboratoire HERMES (NRF, AMF, SMF, UDM, AUSF, SEPP), configuration « vulnérable »</td></tr>
+<tr><td>Référentiel</td><td>3GPP TS 33.501 (sécurité 5G), complété par TS 29.510, RFC 6749 et RFC 8725</td></tr>
+<tr><td>Source des constats</td><td>Scanner HERMES — rapport technique du 22/11/2026 (11 contrôles exécutés, 11 écarts)</td></tr>
+<tr><td>Nature de l'exercice</td><td>Exercice d'audit sur un environnement de laboratoire : les constats décrivent le cœur simulé, pas un opérateur réel</td></tr>
+</table>
+
+<h2>1. Synthèse exécutive</h2>
+<div class="kpis">
+<div class="kpi"><b>11 / 11</b><span>contrôles en écart</span></div>
+<div class="kpi"><b>5</b><span>risques critiques</span></div>
+<div class="kpi"><b>4</b><span>risques élevés</span></div>
+<div class="kpi"><b>0</b><span>écart après remédiation (contre-test)</span></div>
+</div>
+<p><b>Constat principal.</b> Dans sa configuration auditée, le cœur 5G accorde une <b>confiance implicite</b> à tout ce qui se trouve sur son réseau interne : une fonction réseau (NF) n'a pas à prouver son identité pour s'enregistrer, et les autres NF acceptent ses requêtes sans vérifier de jeton valide. Un attaquant qui atteint ce réseau, ou un partenaire d'itinérance malveillant, peut donc <b>usurper une fonction du cœur et lire les données des abonnés</b>.</p>
+<p><b>Ce qui est en jeu.</b> La confidentialité des identités et des données d'abonnés (SUPI), l'intégrité du cœur (enregistrement d'une NF pirate) et l'exposition aux partenaires d'interconnexion. Les identifiants d'abonnés étant des données personnelles, ces écarts ont aussi une <b>dimension réglementaire</b> (protection des données personnelles, loi 09-08 au Maroc).</p>
+<p><b>Ce que nous recommandons.</b> Trois actions concentrent l'essentiel de la réduction du risque :</p>
+<ul>
+<li><b>Authentifier toutes les NF</b> par TLS mutuel et rendre le jeton OAuth2 obligatoire sur chaque interface (traite 5 risques, dont 3 critiques).</li>
+<li><b>Centraliser la validation des jetons</b> dans un composant unique : signature, expiration, audience et périmètre (scope) vérifiés partout de la même manière.</li>
+<li><b>Faire passer toute l'itinérance par le SEPP</b> et ne plus jamais exposer le SUPI hors du cœur.</li>
+</ul>
+<div class="box"><b>Preuve d'efficacité.</b> Le même scanner, exécuté sur la configuration « conforme » (les 11 protections actives), ne remonte <b>aucun écart</b> et aucun faux positif. Les mesures recommandées ont donc été validées par contre-test.</div>
+
+<h2>2. Méthode d'évaluation des risques</h2>
+<p>Chaque écart technique est converti en risque métier selon deux axes notés de 1 à 5. Le score de risque est le produit <b>Probabilité × Impact</b> (de 1 à 25).</p>
+<table class="t">
+<tr><th style="width:12%">Note</th><th style="width:44%">Probabilité — facilité et exposition</th><th>Impact — conséquence pour l'opérateur</th></tr>
+<tr><td>5</td><td>Exploitable depuis l'extérieur du cœur (terminal, interface radio, partenaire), sans prérequis</td><td>Compromission du cœur ou fuite massive de données d'abonnés</td></tr>
+<tr><td>4</td><td>Exploitable par quiconque atteint le réseau interne du cœur, sans identifiant</td><td>Fuite de données personnelles ou usurpation d'une fonction critique</td></tr>
+<tr><td>3</td><td>Exige un élément déjà obtenu (jeton volé, NF compromise, position d'écoute)</td><td>Atteinte limitée à un service ou à un abonné, traçage possible</td></tr>
+<tr><td>2</td><td>Exige plusieurs conditions réunies</td><td>Fuite d'informations techniques facilitant une attaque ultérieure</td></tr>
+<tr><td>1</td><td>Théorique</td><td>Négligeable</td></tr>
+</table>
+<p>Niveaux : <span class="tag c">Critique</span> score ≥ 15 · <span class="tag h">Élevé</span> 10 à 14 · <span class="tag m">Moyen</span> 5 à 9 · <span class="tag l">Faible</span> &lt; 5.</p>
+<p class="small">Le niveau de risque peut différer de la sévérité technique du scanner : le scanner juge la faille elle-même, l'analyse de risque y ajoute l'exposition réelle et la conséquence métier (voir H-10).</p>
+
+<h2 class="pb">3. Registre des risques</h2>
+<table class="t">
+<tr><th>ID</th><th>Risque (formulation métier)</th><th>P</th><th>I</th><th>Score</th><th>Niveau</th></tr>
+<tr><td>H-01</td><td>Une NF pirate s'enregistre auprès du NRF et se fait passer pour l'UDM : le trafic des abonnés peut lui être routé.</td><td>4</td><td>5</td><td>20</td><td><span class="tag c">Critique</span></td></tr>
+<tr><td>H-02</td><td>Les données d'abonnés de l'UDM sont lisibles sans aucun jeton d'accès.</td><td>4</td><td>5</td><td>20</td><td><span class="tag c">Critique</span></td></tr>
+<tr><td>H-03</td><td>Un jeton forgé sans signature (alg:none) est accepté : n'importe qui peut s'attribuer n'importe quel droit.</td><td>4</td><td>5</td><td>20</td><td><span class="tag c">Critique</span></td></tr>
+<tr><td>H-08</td><td>Le SUPI (identité permanente de l'abonné) est renvoyé en clair au terminal : traçage des abonnés, enjeu de données personnelles.</td><td>5</td><td>4</td><td>20</td><td><span class="tag c">Critique</span></td></tr>
+<tr><td>H-10</td><td>Un réseau partenaire interroge l'UDM directement, sans passer par le SEPP : l'interconnexion devient une porte d'entrée (scénario comparable aux abus historiques du SS7).</td><td>4</td><td>5</td><td>20</td><td><span class="tag c">Critique</span></td></tr>
+<tr><td>H-07</td><td>Les échanges entre NF circulent en clair : jetons et données d'abonnés interceptables sur le réseau interne.</td><td>3</td><td>4</td><td>12</td><td><span class="tag h">Élevé</span></td></tr>
+<tr><td>H-04</td><td>Un jeton valable pour un service est accepté sur un autre : une NF compromise étend ses droits.</td><td>3</td><td>4</td><td>12</td><td><span class="tag h">Élevé</span></td></tr>
+<tr><td>H-05</td><td>Un jeton expiré reste valide : un jeton volé une fois est réutilisable indéfiniment.</td><td>3</td><td>4</td><td>12</td><td><span class="tag h">Élevé</span></td></tr>
+<tr><td>H-06</td><td>Un jeton destiné à une NF est accepté par une autre : rejeu d'un jeton intercepté.</td><td>3</td><td>4</td><td>12</td><td><span class="tag h">Élevé</span></td></tr>
+<tr><td>H-11</td><td>Un SUCI rejoué est accepté : possibilité de relier des sessions à un même abonné.</td><td>3</td><td>3</td><td>9</td><td><span class="tag m">Moyen</span></td></tr>
+<tr><td>H-09</td><td>L'annuaire NRF répond à des requêtes anonymes : un attaquant cartographie les fonctions du cœur.</td><td>4</td><td>2</td><td>8</td><td><span class="tag m">Moyen</span></td></tr>
+</table>
+<p class="small"><b>Note sur H-10.</b> Le scanner classe cet écart « HIGH ». Il est relevé ici en <b>critique</b> car l'interface d'interconnexion est, par nature, accessible à des tiers (opérateurs partenaires, plateformes d'échange) : la probabilité est plus élevée que pour une faille du réseau interne.<br>
+<b>Note sur l'effet de masquage.</b> Lorsque H-02 est présent, le scanner ne peut pas tester H-03 à H-06 isolément (aucun jeton n'étant exigé). Ils ont été évalués séparément grâce aux scénarios d'isolation HERMES.</p>
+
+<h2>4. Matrice des risques</h2>
+<table class="matrix">
+<tr><th></th><th>Impact 1</th><th>Impact 2</th><th>Impact 3</th><th>Impact 4</th><th>Impact 5</th></tr>
+<tr><th>Probabilité 5</th><td class="z2"></td><td class="z3"></td><td class="z4"></td><td class="z4"><b>H-08</b></td><td class="z4"></td></tr>
+<tr><th>Probabilité 4</th><td class="z1"></td><td class="z2"><b>H-09</b></td><td class="z3"></td><td class="z4"></td><td class="z4"><b>H-01 H-02<br>H-03 H-10</b></td></tr>
+<tr><th>Probabilité 3</th><td class="z1"></td><td class="z2"></td><td class="z2"><b>H-11</b></td><td class="z3"><b>H-04 H-05<br>H-06 H-07</b></td><td class="z4"></td></tr>
+<tr><th>Probabilité 2</th><td class="z1"></td><td class="z1"></td><td class="z2"></td><td class="z2"></td><td class="z3"></td></tr>
+<tr><th>Probabilité 1</th><td class="z1"></td><td class="z1"></td><td class="z1"></td><td class="z1"></td><td class="z2"></td></tr>
+</table>
+<div class="legend">Vert : faible · Jaune : moyen · Orange : élevé · Rouge : critique</div>
+<p>Les risques se concentrent dans l'angle supérieur droit : <b>cinq risques critiques partagent une même cause</b>, l'absence d'authentification forte entre les composants et aux frontières du cœur.</p>
+
+<h2 class="pb">5. Recommandations priorisées</h2>
+<p>Les onze écarts se regroupent en cinq chantiers. Corriger la cause commune est plus efficace que de traiter chaque faille isolément.</p>
+<table class="t">
+<tr><th style="width:5%">#</th><th style="width:30%">Chantier</th><th style="width:15%">Risques traités</th><th>Mesures</th><th style="width:10%">Effort</th></tr>
+<tr><td>1</td><td><b>Authentifier toutes les fonctions du cœur</b></td><td>H-01, H-02, H-07 <span class="tag c">3 crit.</span></td><td>TLS mutuel sur toutes les interfaces SBI (certificat par NF, émis par une PKI interne) ; enregistrement NRF réservé aux NF authentifiées ; jeton OAuth2 obligatoire, refus par défaut.</td><td>Élevé</td></tr>
+<tr><td>2</td><td><b>Centraliser la validation des jetons</b></td><td>H-03, H-04, H-05, H-06</td><td>Un composant de validation unique utilisé par toutes les NF : signature vérifiée avec la clé du NRF et liste blanche d'algorithmes (jamais « none »), contrôle de <code>exp</code>, <code>aud</code> et du scope exact.</td><td>Faible</td></tr>
+<tr><td>3</td><td><b>Protéger l'identité des abonnés</b></td><td>H-08, H-11</td><td>Ne jamais exposer le SUPI hors du cœur (renvoyer un identifiant temporaire 5G-GUTI) ; refuser un SUCI déjà présenté (contrôle de fraîcheur).</td><td>Moyen</td></tr>
+<tr><td>4</td><td><b>Sécuriser l'interconnexion</b></td><td>H-10</td><td>Faire transiter tout le trafic d'itinérance par le SEPP (interface N32) ; côté réseau domestique, refuser toute requête inter-opérateur non médiée.</td><td>Moyen</td></tr>
+<tr><td>5</td><td><b>Restreindre l'annuaire</b></td><td>H-09</td><td>Réserver la découverte NRF aux NF authentifiées et filtrer les réponses selon les droits du demandeur.</td><td>Faible</td></tr>
+</table>
+
+<h2>6. Feuille de route</h2>
+<table class="t">
+<tr><th style="width:18%">Horizon</th><th>Actions</th><th style="width:30%">Résultat attendu</th></tr>
+<tr><td><b>0 – 30 jours</b><br><span class="small">gains rapides</span></td><td>Chantier 2 (validation centralisée des jetons) ; chantier 5 (annuaire) ; activation du contrôle de fraîcheur SUCI (H-11) ; jeton OAuth2 obligatoire (H-02).</td><td>Les attaques par jeton forgé, expiré ou détourné ne fonctionnent plus. Risque critique H-03 traité.</td></tr>
+<tr><td><b>30 – 90 jours</b></td><td>Chantier 1 complet : mise en place de la PKI interne et du TLS mutuel ; chantier 3 (SUPI) ; chantier 4 (SEPP obligatoire).</td><td>Plus aucun risque critique. Les NF ne se font plus confiance sur la seule base de leur position réseau.</td></tr>
+<tr><td><b>90 – 180 jours</b><br><span class="small">pérennisation</span></td><td>Exécution du scanner HERMES à chaque changement de configuration (intégration continue) ; procédure de rotation des certificats et des clés de signature ; revue périodique des droits OAuth2 par NF.</td><td>Les régressions sont détectées automatiquement ; la conformité est maintenue dans le temps, pas seulement constatée une fois.</td></tr>
+</table>
+
+<h2>7. Limites de l'exercice</h2>
+<ul>
+<li>Le cœur audité est un <b>environnement de laboratoire</b> conçu pour reproduire des erreurs de configuration connues ; un cœur commercial comporte d'autres composants (UPF, PCF, NSSF…) non couverts.</li>
+<li>Les onze contrôles couvrent l'authentification, l'autorisation, la confidentialité de l'identité et l'interconnexion. Ils ne couvrent pas la disponibilité (déni de service), la sécurité du plan usager ni la sécurité physique.</li>
+<li>Les notes de probabilité et d'impact relèvent d'une appréciation argumentée ; dans une mission réelle, elles seraient validées avec les équipes de l'opérateur et rapprochées de son appétence au risque.</li>
+</ul>
+
+<p class="small" style="margin-top:14px">Annexe — le rapport technique détaillé (constat, preuve, référence normative et remédiation de chaque contrôle) est produit par le scanner HERMES : <code>reports/hermes-report-*.md</code>. Code source : github.com/Lm-Yasser/hermes</p>
+</body></html>
