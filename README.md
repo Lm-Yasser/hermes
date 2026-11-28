@@ -9,6 +9,8 @@ Projet portfolio orienté **télécom + sécurité réseau**. Tourne **nativemen
 Windows, sans Docker** (Python 3.11). Pendant que le proxy Zero Trust *AEGIS*
 couvre la sécurité côté **entreprise**, HERMES couvre le **cœur réseau opérateur**.
 
+*Développé en août 2026, publié sur GitHub en novembre 2026 (d'où un historique en un seul commit).*
+
 ---
 
 ## Ce que ça démontre
