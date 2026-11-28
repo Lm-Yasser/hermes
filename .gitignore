@@ -8,3 +8,6 @@ reports/*.log
 reports/*.json
 reports/*.md
 !reports/.gitkeep
+
+# Notes personnelles de preparation
+docs/rapport-conseil/NOTES-ENTRETIEN.md
