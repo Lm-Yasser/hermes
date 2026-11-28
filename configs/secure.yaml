@@ -1,0 +1,34 @@
+# Cœur 5G CONFORME à la TS 33.501 : les 11 gardes de sécurité sont actives.
+# Le scanner HERMES ne doit lever AUCUNE alerte sur cette configuration.
+
+host: "127.0.0.1"
+
+plmn:
+  home:            # réseau domestique (opérateur A)
+    mcc: "208"
+    mnc: "93"
+  visited:         # réseau visité / roaming (opérateur B)
+    mcc: "310"
+    mnc: "260"
+
+ports:
+  nrf: 8000
+  amf: 8010
+  smf: 8020
+  udm: 8030
+  ausf: 8040
+  sepp_home: 8050
+  sepp_visited: 8051
+
+security:
+  nrf_require_nf_authentication: true   # H-01
+  oauth2_required: true                 # H-02
+  validate_token_signature: true        # H-03
+  validate_token_scope: true            # H-04
+  validate_token_expiry: true           # H-05
+  validate_token_audience: true         # H-06
+  tls_enabled: true                     # H-07
+  conceal_supi: true                    # H-08
+  discovery_require_authorization: true # H-09
+  sepp_enabled: true                    # H-10
+  suci_enforce_freshness: true          # H-11

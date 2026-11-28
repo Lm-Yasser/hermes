@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HERMES — tableau de bord d'audit 5G</title>
+<style>
+  :root{
+    --bg:#070a10; --panel:rgba(18,26,38,.72); --border:rgba(255,255,255,.09);
+    --text:#e8edf4; --muted:#8b98ab;
+    --blue:#2f9bd6; --magenta:#E4005A;
+    --crit:#ef4444; --high:#f5a623; --med:#2f9bd6; --green:#22c55e;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(47,155,214,.10), transparent 42%),
+      radial-gradient(circle at 88% 80%, rgba(228,0,90,.10), transparent 42%);
+    min-height:100vh;padding:28px 22px 60px;}
+  .wrap{max-width:1080px;margin:0 auto;}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
+  header .dot{width:11px;height:11px;border-radius:50%;background:var(--magenta);box-shadow:0 0 12px var(--magenta);}
+  h1{font-size:21px;margin:0;font-weight:800;letter-spacing:.3px;}
+  .sub{color:var(--muted);font-size:13px;margin:2px 0 26px;}
+
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .tile{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 18px;}
+  .tile .num{font-size:30px;font-weight:800;line-height:1;}
+  .tile .num.bad{color:var(--crit);} .tile .num.good{color:var(--green);}
+  .tile .num.grad{background:linear-gradient(135deg,var(--blue),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .tile .lbl{font-size:11.5px;color:var(--muted);margin-top:7px;line-height:1.35;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px 22px;}
+  .card h3{margin:0 0 18px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700;}
+
+  /* Donut sévérité (conic-gradient, sans JS) */
+  .donutwrap{display:flex;align-items:center;gap:22px;}
+  .donut{width:150px;height:150px;border-radius:50%;flex:none;position:relative;
+    background:conic-gradient(
+      var(--crit) 0 36.36%,
+      var(--high) 36.36% 81.81%,
+      var(--med) 81.81% 100%);}
+  .donut::after{content:"";position:absolute;inset:26px;border-radius:50%;background:#0b1017;
+    box-shadow:inset 0 0 0 1px var(--border);}
+  .donut .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1;}
+  .donut .center b{font-size:26px;font-weight:800;}
+  .donut .center span{font-size:10px;color:var(--muted);}
+  .legend{font-size:13px;line-height:1;flex:1;}
+  .legend .row{display:flex;align-items:center;gap:9px;margin:11px 0;}
+  .legend .sw{width:12px;height:12px;border-radius:3px;flex:none;}
+  .legend .row .c{margin-left:auto;color:var(--muted);font-weight:700;}
+  .sw.crit{background:var(--crit);} .sw.high{background:var(--high);} .sw.med{background:var(--med);}
+
+  /* Barres par NF */
+  .bar{display:flex;align-items:center;gap:12px;margin:11px 0;font-size:13px;}
+  .bar .name{width:52px;flex:none;color:#dbe2ec;font-weight:700;}
+  .bar .track{flex:1;height:16px;border-radius:8px;background:rgba(255,255,255,.06);overflow:hidden;}
+  .bar .fill{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--blue),var(--magenta));}
+  .bar .val{width:20px;flex:none;text-align:right;color:var(--muted);font-weight:700;}
+
+  /* Matrice des 11 contrôles */
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);}
+  th{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;}
+  td.id{font-weight:700;color:#cfe0ee;white-space:nowrap;}
+  .pill{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;}
+  .pill.crit{background:rgba(239,68,68,.16);color:var(--crit);border:1px solid rgba(239,68,68,.5);}
+  .pill.high{background:rgba(245,166,35,.16);color:var(--high);border:1px solid rgba(245,166,35,.5);}
+  .pill.med{background:rgba(47,155,214,.16);color:var(--med);border:1px solid rgba(47,155,214,.5);}
+  .yes{color:var(--green);font-weight:700;} .no{color:var(--crit);font-weight:700;}
+  .nf{color:var(--muted);}
+  caption{caption-side:bottom;color:var(--muted);font-size:11px;margin-top:12px;text-align:left;line-height:1.5;}
+  footer{color:var(--muted);font-size:11.5px;margin-top:26px;text-align:center;line-height:1.6;}
+  @media(max-width:720px){.tiles{grid-template-columns:repeat(2,1fr);}.grid2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="dot"></div><h1>HERMES — tableau de bord d'audit 5G</h1></header>
+  <div class="sub">Résultats du scanner sur le cœur 5G · conforme vs vulnérable · référentiel 3GPP TS 33.501</div>
+
+  <div class="tiles">
+    <div class="tile"><div class="num bad">11</div><div class="lbl">failles en mode VULNÉRABLE</div></div>
+    <div class="tile"><div class="num good">0</div><div class="lbl">failles en mode CONFORME</div></div>
+    <div class="tile"><div class="num grad">13/13</div><div class="lbl">scénarios d'audit réussis</div></div>
+    <div class="tile"><div class="num grad">6+1</div><div class="lbl">fonctions réseau + scanner</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Répartition par sévérité (mode vulnérable)</h3>
+      <div class="donutwrap">
+        <div class="donut"><div class="center"><b>11</b><span>failles</span></div></div>
+        <div class="legend">
+          <div class="row"><span class="sw crit"></span> Critical <span class="c">4</span></div>
+          <div class="row"><span class="sw high"></span> High <span class="c">5</span></div>
+          <div class="row"><span class="sw med"></span> Medium <span class="c">2</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Failles par fonction réseau</h3>
+      <div class="bar"><span class="name">UDM</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="val">6</span></div>
+      <div class="bar"><span class="name">NRF</span><div class="track"><div class="fill" style="width:33.3%"></div></div><span class="val">2</span></div>
+      <div class="bar"><span class="name">AMF</span><div class="track"><div class="fill" style="width:16.6%"></div></div><span class="val">1</span></div>
+      <div class="bar"><span class="name">SMF</span><div class="track"><div class="fill" style="width:16.6%"></div></div><span class="val">1</span></div>
+      <div class="bar"><span class="name">AUSF</span><div class="track"><div class="fill" style="width:16.6%"></div></div><span class="val">1</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Les 11 contrôles — verdict par configuration</h3>
+    <table>
+      <thead><tr>
+        <th>ID</th><th>Contrôle</th><th>NF</th><th>Sévérité</th>
+        <th>Conforme</th><th>Vulnérable</th><th>Réf. 3GPP</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="id">H-01</td><td>Enregistrement de NF non authentifié</td><td class="nf">NRF</td><td><span class="pill crit">CRITICAL</span></td><td class="yes">✔ bloqué</td><td class="no">✘ exploité</td><td class="nf">33.501 §13</td></tr>
+        <tr><td class="id">H-02</td><td>Service accessible sans jeton OAuth2</td><td class="nf">UDM</td><td><span class="pill crit">CRITICAL</span></td><td class="yes">✔ bloqué</td><td class="no">✘ exploité</td><td class="nf">33.501 §13.4</td></tr>
+        <tr><td class="id">H-03</td><td>Signature de jeton non vérifiée (alg:none)</td><td class="nf">UDM</td><td><span class="pill crit">CRITICAL</span></td><td class="yes">✔ bloqué</td><td class="no">✘ exploité</td><td class="nf">33.501 §13.4.1</td></tr>
+        <tr><td class="id">H-04</td><td>Scope de jeton non contrôlé</td><td class="nf">UDM</td><td><span class="pill high">HIGH</span></td><td class="yes">✔ bloqué</td><td class="no">✘ exploité</td><td class="nf">33.501 §13.4.1.2</td></tr>
+        <tr><td class="id">H-05</td><td>Expiration de jeton non contrôlée</td><td class="nf">UDM</td><td><span class="pill high">HIGH</span></td><td class="yes">✔ bloqué</td><td class="no">✘ exploité</td><td class="nf">RFC 6749</td></tr>
+        <tr><td class="id">H-06</td><td>Audience de jeton non contrôlée</td><td class="nf">SMF</td><td><span class="pill high">HIGH</span></td><td class="yes">✔ bloqué</td><td class="no">✘ exploité</td><td class="nf">33.501 §13.4.1</td></tr>
+        <tr><td class="id">H-07</td><td>Interface SBI non chiffrée (pas de TLS)</td><td class="nf">UDM</td><td><span class="pill high">HIGH</span></td><td class="yes">✔ bloqué</td><td class="no">✘ exploité</td><td class="nf">33.501 §13.1</td></tr>
+        <tr><td class="id">H-08</td><td>Fuite du SUPI dans une réponse</td><td class="nf">AMF</td><td><span class="pill crit">CRITICAL</span></td><td class="yes">✔ bloqué</td><td class="no">✘ exploité</td><td class="nf">33.501 §6.12</td></tr>
+        <tr><td class="id">H-09</td><td>Découverte NRF non autorisée</td><td class="nf">NRF</td><td><span class="pill med">MEDIUM</span></td><td class="yes">✔ bloqué</td><td class="no">✘ exploité</td><td class="nf">29.510</td></tr>
+        <tr><td class="id">H-10</td><td>Roaming inter-PLMN sans SEPP (N32)</td><td class="nf">UDM</td><td><span class="pill high">HIGH</span></td><td class="yes">✔ bloqué</td><td class="no">✘ exploité</td><td class="nf">33.501 §13.2</td></tr>
+        <tr><td class="id">H-11</td><td>Rejeu de SUCI accepté</td><td class="nf">AUSF</td><td><span class="pill med">MEDIUM</span></td><td class="yes">✔ bloqué</td><td class="no">✘ exploité</td><td class="nf">33.501 Annexe C</td></tr>
+      </tbody>
+      <caption>« Conforme » = cœur configuré selon la TS 33.501 (le scanner ne trouve rien). « Vulnérable » = les 11 gardes désactivées (le scanner exploite chaque faille). Le chiffre exact vient du scanner : voir <code>reports/</code>.</caption>
+    </table>
+  </div>
+
+  <footer>
+    Généré pour le projet HERMES · cœur 5G miniature + scanner de sécurité · Python / FastAPI<br>
+    Schéma d'architecture interactif : <code>docs/hermes-architecture.html</code>
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Rapports/logs générés (on garde le dossier via .gitkeep)
+reports/*.log
+reports/*.json
+reports/*.md
+!reports/.gitkeep

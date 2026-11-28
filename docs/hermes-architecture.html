@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HERMES — Schéma interactif du cœur 5G</title>
+<style>
+  :root{
+    --bg:#070a10;
+    --panel:rgba(18,26,38,.74);
+    --panel-border:rgba(255,255,255,.08);
+    --text:#e8edf4;
+    --muted:#8b98ab;
+    --blue:#2f9bd6;
+    --blue-glow:#195A7A;
+    --magenta:#E4005A;
+    --green:#22c55e;
+    --amber:#f5a623;
+    --red:#ef4444;
+    --gray:#5b6577;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;}
+
+  #bggrid{position:fixed;inset:0;z-index:0;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(47,155,214,.10), transparent 40%),
+      radial-gradient(circle at 85% 75%, rgba(228,0,90,.10), transparent 40%),
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size:auto,auto,42px 42px,42px 42px;
+    background-color:var(--bg);
+  }
+
+  #topbar{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+    padding:14px 22px;background:linear-gradient(180deg, rgba(7,10,16,.94), rgba(7,10,16,0));
+    backdrop-filter:blur(6px);}
+  #topbar .brand{display:flex;align-items:center;gap:12px;}
+  #topbar .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--magenta);box-shadow:0 0 12px var(--magenta);animation:pulse 2.2s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+  #topbar h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.3px;}
+  #topbar .sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  #topbar .actions{display:flex;gap:8px;align-items:center;}
+  .btn{
+    background:var(--panel);border:1px solid var(--panel-border);color:var(--text);
+    padding:8px 14px;border-radius:10px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:6px;
+    transition:all .15s ease; user-select:none;
+  }
+  .btn:hover{border-color:var(--blue);box-shadow:0 0 14px rgba(47,155,214,.25);}
+  .btn.active{background:linear-gradient(135deg, var(--blue-glow), var(--magenta));border-color:transparent;}
+
+  #legend{position:fixed;left:18px;bottom:18px;z-index:20;background:var(--panel);border:1px solid var(--panel-border);
+    border-radius:14px;padding:12px 16px;backdrop-filter:blur(10px);font-size:12px;color:var(--muted);}
+  #legend .row{display:flex;align-items:center;gap:8px;margin:4px 0;}
+  #legend .sw{width:11px;height:11px;border-radius:3px;flex:none;}
+  .sw.done{background:var(--green);box-shadow:0 0 8px var(--green);}
+  .sw.progress{background:var(--amber);box-shadow:0 0 8px var(--amber);}
+  .sw.locked{background:var(--red);opacity:.85;}
+  .sw.optional{background:var(--gray);}
+  #legend .hint2{margin-top:8px;padding-top:8px;border-top:1px solid var(--panel-border);font-size:11px;line-height:1.4;max-width:210px;}
+
+  #zoomctl{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;flex-direction:column;gap:6px;}
+  #zoomctl button{width:38px;height:38px;border-radius:10px;background:var(--panel);border:1px solid var(--panel-border);
+    color:var(--text);font-size:18px;cursor:pointer;}
+  #zoomctl button:hover{border-color:var(--blue);}
+
+  #viewport{position:fixed;inset:0;z-index:1;cursor:grab;}
+  #viewport.dragging{cursor:grabbing;}
+  #world{position:absolute;top:0;left:0;width:1900px;height:980px;transform-origin:0 0;}
+  #lines{position:absolute;top:0;left:0;width:1900px;height:980px;}
+  #lines .hit{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer;}
+  #lines .vis{fill:none;stroke-width:2;pointer-events:none;}
+  #lines .vis.done{stroke:var(--blue);opacity:.55;}
+  #lines .vis.progress{stroke:var(--amber);opacity:.6;stroke-dasharray:6 5;animation:dash 1.6s linear infinite;}
+  #lines .vis.locked{stroke:var(--gray);opacity:.35;stroke-dasharray:3 6;}
+  #lines .hit:hover + .vis, #lines .vis.hoverhi{opacity:1 !important;stroke-width:3.4;filter:drop-shadow(0 0 6px currentColor);}
+  @keyframes dash{to{stroke-dashoffset:-22;}}
+
+  .elabel{position:absolute;transform:translate(-50%,-50%);font-size:10px;color:#c9d2de;background:rgba(9,13,20,.85);
+    padding:2px 7px;border-radius:8px;border:1px solid var(--panel-border);pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap;}
+  .elabel.show{opacity:1;}
+
+  .node{position:absolute;width:200px;padding:14px 14px 12px;border-radius:16px;
+    background:var(--panel);border:1px solid var(--panel-border);backdrop-filter:blur(8px);
+    cursor:pointer;transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    user-select:none;}
+  .node:hover{transform:translateY(-4px) scale(1.02);}
+  .node .icon{font-size:20px;}
+  .node .title{font-size:13px;font-weight:700;margin-top:6px;line-height:1.25;}
+  .node .meta{font-size:10.5px;color:var(--muted);margin-top:4px;}
+  .node .badge{position:absolute;top:-8px;right:-8px;font-size:9.5px;padding:3px 8px;border-radius:20px;font-weight:700;letter-spacing:.3px;}
+  .node .qmark{position:absolute;bottom:8px;right:10px;font-size:11px;width:18px;height:18px;border-radius:50%;
+    background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:var(--muted);}
+
+  .node.small{width:150px;padding:10px 12px;}
+  .node.wide{width:230px;}
+
+  .node.done{border-color:rgba(34,197,94,.5);box-shadow:0 0 18px rgba(34,197,94,.12);}
+  .node.done .badge{background:rgba(34,197,94,.18);color:var(--green);border:1px solid rgba(34,197,94,.5);}
+  .node.done:hover{box-shadow:0 0 26px rgba(34,197,94,.28);}
+
+  .node.progress{border-color:rgba(245,166,35,.55);box-shadow:0 0 18px rgba(245,166,35,.12);}
+  .node.progress .badge{background:rgba(245,166,35,.18);color:var(--amber);border:1px solid rgba(245,166,35,.55);}
+  .node.progress:hover{box-shadow:0 0 26px rgba(245,166,35,.28);}
+
+  .node.locked{opacity:.55;filter:grayscale(.25);border-style:dashed;border-color:rgba(239,68,68,.45);}
+  .node.locked .badge{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.45);}
+  .node.locked .title{color:#c9d2de;}
+  .node.locked:hover{transform:none;opacity:.72;}
+
+  .node.optional{opacity:.5;border-style:dashed;border-color:rgba(91,101,119,.5);}
+  .node.optional .badge{background:rgba(91,101,119,.2);color:#c3cad6;border:1px solid rgba(91,101,119,.5);}
+
+  .node.root{background:linear-gradient(135deg, rgba(25,90,122,.55), rgba(228,0,90,.35));border-color:rgba(255,255,255,.18);}
+
+  #panel{position:fixed;top:0;right:-440px;width:420px;height:100%;z-index:30;
+    background:linear-gradient(180deg, rgba(10,14,22,.97), rgba(8,11,18,.99));
+    border-left:1px solid var(--panel-border);backdrop-filter:blur(14px);
+    transition:right .32s cubic-bezier(.2,.8,.2,1);padding:26px 22px;overflow-y:auto;}
+  #panel.open{right:0;}
+  #panel .close{position:absolute;top:16px;right:16px;width:30px;height:30px;border-radius:8px;
+    background:rgba(255,255,255,.06);border:1px solid var(--panel-border);color:var(--text);cursor:pointer;font-size:15px;}
+  #panel .pbadge{display:inline-block;font-size:11px;padding:4px 11px;border-radius:20px;font-weight:700;margin-bottom:12px;}
+  #panel h2{font-size:20px;margin:4px 0 4px;line-height:1.25;}
+  #panel .pmeta{font-size:12px;color:var(--muted);margin-bottom:16px;}
+  #panel p{font-size:13.5px;line-height:1.65;color:#d7dee8;}
+  #panel h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:20px 0 8px;}
+  #panel ul{margin:0;padding-left:18px;font-size:13px;line-height:1.65;color:#d7dee8;}
+  #panel .proofs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+  #panel .proofs img{width:100%;border-radius:8px;border:1px solid var(--panel-border);cursor:zoom-in;display:block;}
+  #panel .proofs figcaption{font-size:9.5px;color:var(--muted);margin-top:3px;line-height:1.3;}
+  #panel figure{margin:0;}
+  #panel .locknote{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:12px 14px;font-size:13px;color:#f2b8b8;margin-top:6px;}
+  #panel details{margin-top:18px;background:rgba(47,155,214,.06);border:1px solid rgba(47,155,214,.28);border-radius:10px;padding:10px 14px;}
+  #panel details summary{cursor:pointer;font-size:12.5px;font-weight:700;color:#8fd0f5;list-style:none;display:flex;align-items:center;gap:6px;}
+  #panel details summary::-webkit-details-marker{display:none;}
+  #panel details summary::before{content:'💡';}
+  #panel details[open] summary::before{content:'📖';}
+  #panel details p{margin-top:10px;font-size:12.5px;color:#c9d6e4;}
+  #panel .edgecard h2{font-size:17px;}
+  #panel .edgeflow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:10px 0 4px;}
+  #panel .edgeflow b{color:#fff;font-size:13px;}
+  #panel .edgeflow .arrow{color:var(--blue);}
+
+  #lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:60;display:none;align-items:center;justify-content:center;cursor:zoom-out;}
+  #lightbox img{max-width:92vw;max-height:92vh;border-radius:6px;box-shadow:0 0 60px rgba(0,0,0,.6);}
+
+  #progressView{position:fixed;inset:0;top:66px;z-index:5;display:none;overflow-y:auto;padding:18px 26px 40px;}
+  #progressView.show{display:block;}
+  #viewport.hidden{display:none;}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:1160px;margin:6px auto 24px;}
+  .stat{background:var(--panel);border:1px solid var(--panel-border);border-radius:14px;padding:16px 18px;}
+  .stat .num{font-size:26px;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .stat .lbl{font-size:11.5px;color:var(--muted);margin-top:4px;}
+
+  .chartcard{max-width:1160px;margin:0 auto 22px;background:var(--panel);border:1px solid var(--panel-border);border-radius:16px;padding:22px 26px;}
+  .chartcard h3{margin:0 0 16px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700;}
+  .chartrow{display:flex;align-items:center;gap:14px;padding:9px 0;cursor:pointer;border-radius:10px;transition:background .15s;}
+  .chartrow:hover{background:rgba(255,255,255,.03);}
+  .chartrow.selected{background:rgba(47,155,214,.08);}
+  .chartrow .cname{width:230px;flex:none;font-size:12.5px;color:#dbe2ec;display:flex;align-items:center;gap:8px;}
+  .chartrow .cname .caret{transition:transform .2s;color:var(--muted);font-size:10px;}
+  .chartrow.selected .cname .caret{transform:rotate(90deg);color:var(--blue);}
+  .chartrow .barwrap{flex:1;height:14px;border-radius:8px;background:rgba(255,255,255,.06);overflow:hidden;}
+  .chartrow .barwrap > span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--blue),var(--magenta));
+    width:0;transition:width 1s cubic-bezier(.2,.8,.2,1);}
+  .chartrow .cpct{width:44px;flex:none;text-align:right;font-size:12px;color:var(--muted);font-weight:700;}
+
+  .phasedetail{max-width:1160px;margin:0 auto;overflow:hidden;max-height:0;transition:max-height .35s ease;}
+  .phasedetail.open{max-height:600px;}
+  .phasedetail .inner{background:var(--panel);border:1px solid var(--panel-border);border-radius:16px;padding:20px 24px;margin-top:2px;}
+  .tasklist{list-style:none;margin:0;padding:0;font-size:13px;columns:2;column-gap:26px;}
+  .tasklist li{display:flex;gap:8px;align-items:flex-start;padding:4px 0;color:#c9d2de;break-inside:avoid;}
+  .tasklist li .m{flex:none;width:15px;text-align:center;}
+  .tasklist li.x .m{color:var(--green);}
+  .tasklist li.dash .m{color:var(--amber);}
+  .tasklist li.empty .m{color:var(--gray);}
+  .tasklist li.opt{opacity:.55;}
+
+  #hint{position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:15;background:var(--panel);
+    border:1px solid var(--panel-border);padding:7px 16px;border-radius:20px;font-size:11.5px;color:var(--muted);
+    pointer-events:none;opacity:0;transition:opacity .4s;}
+  #hint.show{opacity:1;}
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:6px;}
+</style>
+</head>
+<body>
+
+<div id="bggrid"></div>
+
+<div id="topbar">
+  <div class="brand">
+    <div class="dot"></div>
+    <div>
+      <h1>HERMES — audit de sécurité d'un cœur 5G</h1>
+      <div class="sub">Mini cœur 5G + scanner · cliquez un composant ou une liaison pour comprendre</div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn active" id="btnNetwork">🕸️ Schéma</button>
+    <button class="btn" id="btnProgress">📊 Progression</button>
+  </div>
+</div>
+
+<div id="hint">Glissez pour déplacer · molette pour zoomer · cliquez un nœud ou une liaison</div>
+
+<div id="viewport">
+  <div id="world">
+    <svg id="lines" viewBox="0 0 1900 980"></svg>
+  </div>
+</div>
+
+<div id="progressView">
+  <div class="stats" id="statsRow"></div>
+  <div class="chartcard">
+    <h3>Progression par phase — cliquez une ligne pour voir le détail</h3>
+    <div id="chartRows"></div>
+  </div>
+  <div class="phasedetail" id="phaseDetail"><div class="inner" id="phaseDetailInner"></div></div>
+</div>
+
+<div id="legend">
+  <div class="row"><div class="sw done"></div> Validé</div>
+  <div class="row"><div class="sw progress"></div> En cours</div>
+  <div class="row"><div class="sw locked"></div> Pas encore commencé</div>
+  <div class="row"><div class="sw optional"></div> Extension optionnelle</div>
+  <div class="hint2">💡 = concept à comprendre, disponible dans le panneau de détail de chaque nœud. Les liaisons entre les nœuds sont aussi cliquables.</div>
+</div>
+
+<div id="zoomctl">
+  <button id="zoomIn">+</button>
+  <button id="zoomReset">⤾</button>
+  <button id="zoomOut">−</button>
+</div>
+
+<div id="panel">
+  <button class="close" id="panelClose">✕</button>
+  <div id="panelBody"></div>
+</div>
+
+<div id="lightbox"><img id="lightboxImg" src="" alt=""></div>
+
+<script>
+/* ============================================================
+   DONNÉES DU PROJET — À REMPLACER PAR LE VRAI CONTENU
+   Ceci est un exemple générique à 5 nœuds / 5 liaisons / 3 phases,
+   uniquement pour illustrer le schéma de données attendu.
+   Voir SKILL.md pour le détail de chaque champ.
+   ============================================================ */
+const NODES = [
+  {id:'racine', x:820, y:10, size:'wide', status:'done', icon:'🛰️',
+    title:'HERMES', meta:"cœur 5G + scanner de sécurité",
+    desc:"Audit de sécurité d'un cœur 5G. À GAUCHE : un vrai mini cœur 5G (les fonctions réseau qui se parlent en API). À DROITE : le scanner qui l'attaque pour vérifier sa conformité à la norme 3GPP TS 33.501. Tout tourne en local sur Windows, sans Docker.",
+    details:["6 fonctions réseau + 1 scanner","11 contrôles de sécurité (H-01…H-11)","13/13 scénarios de bout en bout validés","Python / FastAPI"],
+    concept:"Un « cœur 5G » (5G Core), c'est l'ensemble des logiciels de l'opérateur qui gèrent qui a le droit de se connecter, avec quelle identité, et vers quels services. En 5G, ces fonctions ne sont plus des boîtes propriétaires : ce sont des services qui s'appellent par API REST — donc leur sécurité devient une sécurité d'API."},
+
+  {id:'ue', x:60, y:210, size:'small', status:'done', icon:'📱',
+    title:'UE — abonné', meta:"le téléphone qui se connecte",
+    desc:"L'équipement de l'utilisateur (le téléphone). Pour se connecter, il doit prouver son identité au réseau — mais sans jamais révéler son identité permanente en clair sur la voie radio.",
+    concept:"En 5G, l'identité permanente de l'abonné (le SUPI, équivalent de l'IMSI) ne doit jamais circuler en clair. Sinon, un « IMSI-catcher » peut suivre une personne à la trace. D'où le chiffrement SUCI."},
+
+  {id:'amf', x:300, y:210, status:'done', icon:'📡',
+    title:'AMF', meta:"point d'entrée · chef d'orchestre",
+    desc:"La première fonction que contacte l'UE (Access & Mobility Management). C'est le chef d'orchestre de l'enregistrement : elle enchaîne les appels aux autres fonctions (découverte, jeton, authentification) et renvoie à l'UE une identité temporaire.",
+    details:["Reçoit le SUCI de l'UE","Découvre l'AUSF via le NRF, obtient un jeton","Renvoie un 5G-GUTI temporaire, jamais le SUPI"],
+    concept:"L'AMF ne stocke pas les données d'abonné : elle coordonne. C'est le « guichet d'accueil » du cœur 5G. C'est aussi là qu'on teste la fuite du SUPI (H-08)."},
+
+  {id:'nrf', x:560, y:80, status:'done', icon:'📇',
+    title:'NRF', meta:"annuaire + serveur OAuth2",
+    desc:"L'annuaire de confiance du cœur (Network Repository Function). Toutes les fonctions s'y enregistrent et s'y découvrent. Il joue aussi le rôle de serveur d'autorisation OAuth2 : il délivre les jetons signés que les fonctions s'échangent.",
+    details:["Enregistrement / découverte des NF (TS 29.510)","Émet les jetons JWT signés (RS256)","Publie sa clé publique (JWKS)"],
+    concept:"Le NRF est le point de confiance central. S'il accepte un enregistrement sans authentifier la fonction (H-01), ou s'il laisse n'importe qui interroger son annuaire (H-09), toute la sécurité du cœur s'effondre."},
+
+  {id:'udm', x:810, y:210, status:'done', icon:'🗄️',
+    title:'UDM', meta:"coffre des données d'abonné",
+    desc:"Le dépôt des données d'abonnés (Unified Data Management). Il expose DEUX services distincts (lecture de données, gestion de contexte), ce qui permet d'illustrer le contrôle de périmètre des jetons.",
+    details:["Service nudm-sdm (données d'abonné)","Service nudm-uecm (contexte)","Cible principale des contrôles de jeton"],
+    concept:"Principe du moindre privilège : un jeton autorisé pour un service (nudm-sdm) ne doit PAS ouvrir un autre service (nudm-uecm). Si l'UDM ne vérifie pas le périmètre du jeton, c'est une élévation de privilège (H-04)."},
+
+  {id:'ausf', x:560, y:340, status:'done', icon:'🔓',
+    title:'AUSF', meta:"authentification · déchiffre le SUCI",
+    desc:"Authentifie l'abonné (Authentication Server Function). Surtout, il porte la fonction SIDF : c'est lui qui détient la clé privée du réseau domestique et qui déchiffre le SUCI pour retrouver le SUPI. Le seul endroit où l'identité permanente réapparaît.",
+    details:["Déchiffre SUCI → SUPI (rôle SIDF)","Vérifie la fraîcheur du SUCI (anti-rejeu H-11)","Renvoie le SUPI à l'AMF (usage interne au cœur)"],
+    concept:"SIDF = Subscription Identifier De-concealing Function. Seul le réseau domestique peut « dé-cacheter » l'identité de l'abonné, car lui seul possède la clé privée correspondant à la clé publique gravée dans la carte SIM."},
+
+  {id:'smf', x:810, y:400, status:'done', icon:'🔀',
+    title:'SMF', meta:"sessions de données",
+    desc:"Gère les sessions de données de l'abonné (Session Management Function). Dans HERMES, il sert surtout à démontrer le contrôle d'AUDIENCE des jetons : un jeton fabriqué pour une autre fonction ne doit pas y être accepté.",
+    details:["Service nsmf-pdusession","Cible du contrôle d'audience (H-06)"],
+    concept:"L'audience (« aud ») d'un jeton indique à quelle fonction précise il est destiné. Sans ce contrôle, un jeton émis pour l'UDM peut être rejoué contre le SMF : le jeton devient un passe-partout."},
+
+  {id:'suci', x:300, y:400, size:'small', status:'done', icon:'🔐',
+    title:'SUCI', meta:"chiffrement de l'identité",
+    desc:"Le mécanisme qui chiffre l'identité permanente (SUPI) en une identité dissimulée (SUCI), que seul le réseau domestique peut déchiffrer. Implémente le « Profil A » de la norme : courbe X25519 + AES + HMAC.",
+    details:["ECIES Profil A (TS 33.501 Annexe C)","Clé éphémère unique à chaque fois (fraîcheur)","Déchiffré uniquement par l'AUSF/SIDF"],
+    concept:"ECIES = chiffrement basé sur une courbe elliptique. L'UE génère une clé jetable, la combine avec la clé publique du réseau (échange Diffie-Hellman), et en dérive une clé AES pour chiffrer son identité. Résultat : deux SUCI du même abonné sont différents → non traçables."},
+
+  {id:'oauth2', x:560, y:580, size:'small', status:'done', icon:'🎫',
+    title:'OAuth2 / JWT', meta:"jetons entre fonctions",
+    desc:"Le système d'autorisation entre fonctions. Avant d'appeler une fonction, une autre doit obtenir du NRF un jeton signé (JWT) précisant à qui il est destiné (audience), pour quel service (scope) et jusqu'à quand (expiration).",
+    details:["Jeton = JWT signé RS256 par le NRF","Champs : iss, sub, aud, scope, exp","Vérifié par la fonction appelée"],
+    concept:"Un JWT n'est fiable que si sa signature est vérifiée avec la clé publique du NRF. L'attaque « alg:none » consiste à envoyer un jeton sans signature : une fonction mal codée l'accepte quand même (H-03) et l'attaquant se fabrique alors les droits qu'il veut."},
+
+  {id:'guards', x:300, y:580, size:'small', status:'done', icon:'⚙️',
+    title:'Gardes + interrupteurs', meta:"config conforme / vulnérable",
+    desc:"Les contrôles aux frontières appliqués par chaque fonction (vérif. jeton, authentification, médiation SEPP), pilotés par 11 interrupteurs de configuration. Baisser un interrupteur = reproduire une vraie erreur de configuration.",
+    details:["11 interrupteurs (secure.yaml / vulnerable.yaml)","security.py : gardes réutilisables","Chaque interrupteur ↔ un contrôle H-xx"],
+    concept:"L'idée maîtresse du projet : la MÊME base de code est conforme OU vulnérable selon la config. Le scanner ne lit jamais cette config — il devine les failles uniquement par le comportement observable."},
+
+  {id:'sepp', x:60, y:430, status:'done', icon:'🛡️',
+    title:'SEPP', meta:"proxy de bordure (roaming)",
+    desc:"Le pare-feu de bordure entre deux opérateurs (Security Edge Protection Proxy). Tout le trafic de roaming (interface N32) doit passer par lui : il protège la signalisation échangée entre réseaux.",
+    details:["Médie le trafic inter-opérateur (interface N32)","Injecte la preuve de médiation exigée côté domestique"],
+    concept:"Sans SEPP, le roaming 5G retombe dans les travers du SS7 : un intermédiaire (IPX) peut lire ou modifier la signalisation — localiser un abonné, intercepter ses SMS. Le SEPP est précisément ce qui empêche ça (H-10)."},
+
+  {id:'visited', x:60, y:620, size:'small', status:'done', icon:'🌍',
+    title:'Réseau visité', meta:"opérateur étranger (roaming)",
+    desc:"Un second opérateur (PLMN 310-260) depuis lequel l'abonné est en itinérance. Ses requêtes vers le réseau domestique doivent traverser les SEPP des deux réseaux.",
+    concept:"Un PLMN, c'est un opérateur, identifié par MCC+MNC (ex. 208-93 = un opérateur français). Le roaming, c'est quand votre téléphone se connecte via un autre opérateur que le vôtre, à l'étranger."},
+
+  {id:'scanner', x:1200, y:210, status:'done', icon:'🎯',
+    title:'HERMES — scanner', meta:"l'auditeur (joue l'attaquant)",
+    desc:"Le cœur du projet. Il se comporte comme un attaquant : il envoie des requêtes interdites et observe lesquelles réussissent. Il ne lit jamais la configuration de la cible — une requête interdite qui aboutit = une faille.",
+    details:["11 contrôles actifs (H-01 … H-11)","Détection par comportement, sans tricher","Produit un rapport horodaté"],
+    concept:"Différence entre audit « boîte blanche » (lire la config) et « boîte noire » (attaquer et observer). HERMES fait de la boîte noire : c'est plus crédible, car c'est exactement ce qu'un vrai attaquant voit du réseau."},
+
+  {id:'chk-nrf', x:1470, y:70, size:'small', status:'done', icon:'🔎',
+    title:'Contrôles NRF', meta:"H-01, H-09",
+    desc:"Attaques visant l'annuaire : tenter d'enregistrer une fausse fonction sans authentification (H-01), et interroger la découverte sans y avoir droit (H-09).",
+    details:["H-01 : enregistrement de NF non authentifié (CRITICAL)","H-09 : découverte ouverte à tous (MEDIUM)"]},
+
+  {id:'chk-token', x:1470, y:240, size:'small', status:'done', icon:'🔎',
+    title:'Contrôles jetons', meta:"H-02 … H-06",
+    desc:"Attaques sur l'autorisation OAuth2 : appeler sans jeton (H-02), forger un jeton sans signature (H-03), détourner un jeton hors de son périmètre (H-04), rejouer un jeton expiré (H-05), ou l'utiliser sur la mauvaise fonction (H-06).",
+    details:["H-02 : aucun jeton exigé (CRITICAL)","H-03 : signature non vérifiée / alg:none (CRITICAL)","H-04 : scope non contrôlé (HIGH)","H-05 : expiration non contrôlée (HIGH)","H-06 : audience non contrôlée (HIGH)"],
+    concept:"Ces cinq contrôles forment une chaîne de dépendances : sans jeton (H-02) ou sans vérif. de signature (H-03), les contrôles de scope/expiration/audience deviennent tous inutiles. C'est la défense en profondeur — et le test le vérifie explicitement."},
+
+  {id:'chk-privacy', x:1470, y:410, size:'small', status:'done', icon:'🔎',
+    title:'Contrôles vie privée', meta:"H-08, H-11",
+    desc:"Attaques sur la confidentialité de l'abonné : détecter une fuite du SUPI dans une réponse (H-08), et vérifier qu'un SUCI rejoué à l'identique est bien refusé (H-11).",
+    details:["H-08 : fuite du SUPI (CRITICAL)","H-11 : rejeu de SUCI accepté (MEDIUM)"]},
+
+  {id:'chk-transport', x:1470, y:580, size:'small', status:'done', icon:'🔎',
+    title:'Contrôles transport', meta:"H-07, H-10",
+    desc:"Attaques sur la protection des échanges : détecter un SBI en clair sans TLS (H-07), et un appel de roaming direct qui ne passe pas par un SEPP (H-10).",
+    details:["H-07 : SBI non chiffré, pas de TLS (HIGH)","H-10 : roaming sans SEPP, N32 exposé (HIGH)"]},
+
+  {id:'tests', x:1200, y:430, status:'done', icon:'✅',
+    title:"Scénarios d'audit", meta:"13/13 validés",
+    desc:"Le harnais qui prouve la valeur du scanner. Pour chaque faille, il démarre un vrai cœur configuré « conforme SAUF cette faille-là », lance le scanner, et vérifie qu'elle est détectée sans faux positif.",
+    details:["Cœur conforme → 0 alerte","Chaque faille isolée → exactement les alertes attendues","Cœur 100% vulnérable → 11 alertes","Résultat : 13/13"],
+    concept:"Ce qui distingue un vrai outil de sécurité d'un simple script : la preuve qu'il détecte les vraies failles ET qu'il ne crie pas au loup (zéro faux positif). C'est le « 30/30 » d'AEGIS transposé à la 5G."},
+
+  {id:'report', x:1200, y:620, status:'done', icon:'📄',
+    title:"Rapport d'audit", meta:"JSON + Markdown",
+    desc:"La sortie du scanner : un rapport horodaté listant chaque faille avec sa sévérité, la référence 3GPP, la preuve technique et la remédiation. Affiché en console et écrit en JSON + Markdown.",
+    details:["Trié par sévérité (CRITICAL → LOW)","Réf. norme + remédiation par faille","Exploitable en CI (code de sortie = nb de failles)"]},
+
+  {id:'opt-http2', x:1200, y:800, size:'small', status:'optional', icon:'🔌',
+    title:'HTTP/2 réel', meta:"extension possible",
+    desc:"Le SBI réel de la 5G utilise HTTP/2 ; le lab tourne en HTTP/1.1 pour la fiabilité. Passer à Hypercorn (h2c) rendrait le transport identique à la production, sans changer les contrats d'API."},
+
+  {id:'opt-pki', x:1470, y:760, size:'small', status:'optional', icon:'🔏',
+    title:'TLS / PKI réelle', meta:"extension possible",
+    desc:"Le TLS et l'authentification mutuelle des fonctions sont ici modélisés (posture publiée + en-tête « certificat »). Une vraie chaîne de certificats X.509 mTLS rapprocherait encore le lab de la production."},
+
+  {id:'opt-dashboard', x:820, y:800, size:'small', status:'optional', icon:'📈',
+    title:'Dashboard temps réel', meta:"extension possible",
+    desc:"Une interface web de triage des alertes (timeline, filtres par sévérité, rejeu des scénarios d'attaque) construite au-dessus des rapports JSON générés par le scanner."},
+];
+
+const EDGES = [
+  {a:'racine', b:'nrf', status:'done', label:"le cœur 5G (la cible)",
+    desc:"HERMES se compose de deux moitiés. Cette liaison mène à la CIBLE : le mini cœur 5G, dont le NRF est le point central. C'est ce cœur que le scanner va auditer."},
+  {a:'racine', b:'scanner', status:'done', label:"le scanner (l'auditeur)",
+    desc:"L'autre moitié : l'AUDITEUR. Le scanner HERMES attaque le cœur pour vérifier sa conformité à la TS 33.501. Cible + auditeur dans le même dépôt = un banc d'essai complet."},
+
+  {a:'suci', b:'ue', status:'done', label:"protège l'identité",
+    desc:"Le schéma SUCI est ce qui permet à l'UE de prouver son identité SANS l'exposer : l'UE chiffre son SUPI avec la clé publique du réseau domestique avant de l'envoyer. Sans ça, l'identité permanente circulerait en clair."},
+  {a:'ue', b:'amf', status:'done', label:"présente un SUCI",
+    desc:"Point de départ de l'enregistrement : l'UE envoie son identité CHIFFRÉE (SUCI) à l'AMF. L'AMF ne peut pas la déchiffrer elle-même — elle devra passer par l'AUSF."},
+  {a:'amf', b:'nrf', status:'done', label:"découverte + jeton",
+    desc:"Avant d'appeler l'AUSF, l'AMF demande au NRF : (1) « où est un AUSF ? » (découverte), puis (2) « donne-moi un jeton pour lui parler » (OAuth2). Le NRF répond aux deux."},
+  {a:'nrf', b:'oauth2', status:'done', label:"serveur d'autorisation",
+    desc:"Le NRF EST le serveur OAuth2 : c'est lui qui fabrique et signe les jetons JWT avec sa clé privée. Les autres fonctions vérifieront ces jetons avec sa clé publique."},
+  {a:'amf', b:'ausf', status:'done', label:"authentifie (Bearer JWT)",
+    desc:"Munie de son jeton, l'AMF appelle l'AUSF pour authentifier l'abonné, en joignant le SUCI. L'appel porte l'en-tête « Authorization: Bearer <JWT> » — l'AUSF le vérifie avant de répondre."},
+  {a:'ausf', b:'suci', status:'done', label:"déchiffre SUCI → SUPI",
+    desc:"L'AUSF applique le schéma SUCI À L'ENVERS : avec la clé privée du réseau domestique, il « dé-cachète » le SUCI et retrouve le SUPI. C'est le seul point du réseau où l'identité permanente réapparaît."},
+  {a:'amf', b:'udm', status:'done', label:"données d'abonné",
+    desc:"Une fois l'abonné identifié, l'AMF peut consulter ses données auprès de l'UDM (profil, débit souscrit…). Cet appel est lui aussi protégé par un jeton OAuth2 au bon scope."},
+  {a:'nrf', b:'udm', status:'done', label:"enregistrement / découverte",
+    desc:"Au démarrage, l'UDM publie sa fiche d'identité (NFProfile) auprès du NRF. Les autres fonctions la retrouvent ensuite par découverte. C'est le « qui-est-qui » du cœur."},
+  {a:'nrf', b:'ausf', status:'done', label:"enregistrement / découverte",
+    desc:"Comme toutes les fonctions, l'AUSF s'enregistre auprès du NRF à son démarrage et devient découvrable par l'AMF."},
+  {a:'nrf', b:'smf', status:'done', label:"enregistrement / découverte",
+    desc:"Le SMF s'enregistre lui aussi auprès du NRF. Toute fonction absente de l'annuaire est, de fait, injoignable par les autres."},
+  {a:'oauth2', b:'guards', status:'done', label:"jeton → vérification",
+    desc:"Le jeton émis par le NRF n'a de valeur que parce que la fonction appelée le VÉRIFIE. Ce sont les « gardes » qui font ce travail : signature, scope, audience, expiration."},
+  {a:'guards', b:'udm', status:'done', label:"gardes appliquées",
+    desc:"Chaque fonction productrice (ici l'UDM) applique les gardes à l'entrée de ses services. Les 11 interrupteurs décident si ces gardes sont actives (conforme) ou baissées (vulnérable)."},
+  {a:'sepp', b:'udm', status:'done', label:"roaming médié (N32)",
+    desc:"En roaming, la requête étrangère n'atteint l'UDM QUE si elle a traversé le SEPP, qui y appose sa preuve de médiation. L'UDM refuse toute requête inter-opérateur non médiée (H-10)."},
+  {a:'visited', b:'sepp', status:'done', label:"trafic inter-opérateur",
+    desc:"L'abonné en itinérance passe par le réseau visité, dont les requêtes vers le domestique doivent transiter par les SEPP des deux réseaux via l'interface N32."},
+
+  {a:'scanner', b:'chk-nrf', status:'done', label:"exécute",
+    desc:"Le moteur du scanner lance le groupe de contrôles visant l'annuaire (H-01, H-09)."},
+  {a:'scanner', b:'chk-token', status:'done', label:"exécute",
+    desc:"Le moteur lance le groupe de contrôles sur l'autorisation par jeton (H-02 à H-06) — le cœur de l'audit OAuth2."},
+  {a:'scanner', b:'chk-privacy', status:'done', label:"exécute",
+    desc:"Le moteur lance les contrôles de vie privée de l'abonné (H-08 fuite SUPI, H-11 rejeu SUCI)."},
+  {a:'scanner', b:'chk-transport', status:'done', label:"exécute",
+    desc:"Le moteur lance les contrôles de protection du transport (H-07 TLS, H-10 roaming/SEPP)."},
+  {a:'scanner', b:'report', status:'done', label:"produit le rapport",
+    desc:"À la fin du scan, HERMES agrège les alertes, les trie par sévérité et écrit le rapport (console + JSON + Markdown)."},
+  {a:'tests', b:'scanner', status:'done', label:"13 scénarios",
+    desc:"Le harnais de test pilote le scanner sur 13 configurations différentes du cœur et vérifie que ses verdicts sont exacts. C'est la preuve de fiabilité de l'outil."},
+  {a:'tests', b:'nrf', status:'done', label:"démarre le cœur (×13)",
+    desc:"Pour chaque scénario, le harnais démarre un vrai cœur complet (dont le NRF) sur des ports isolés, le scanne, puis l'arrête. Aucun mock : de vrais serveurs, de vraies requêtes HTTP."},
+
+  {a:'chk-nrf', b:'nrf', status:'done', label:"H-01, H-09",
+    desc:"Ces contrôles attaquent directement le NRF : enregistrer une fausse fonction sans certificat (H-01), et interroger l'annuaire sans autorisation (H-09)."},
+  {a:'chk-token', b:'udm', status:'done', label:"H-02 … H-06",
+    desc:"Ces contrôles ciblent l'UDM avec des jetons volontairement « de travers » : absent, sans signature, mauvais scope, expiré, mauvaise audience. Chacun doit être refusé par une fonction conforme."},
+  {a:'chk-privacy', b:'amf', status:'done', label:"H-08 : fuite SUPI",
+    desc:"Le scanner lance un enregistrement complet via l'AMF puis inspecte la réponse : si le SUPI y apparaît en clair, la vie privée de l'abonné est compromise."},
+  {a:'chk-privacy', b:'ausf', status:'done', label:"H-11 : rejeu SUCI",
+    desc:"Le scanner envoie deux fois le MÊME SUCI à l'AUSF : une fonction conforme rejette le second (rejeu), une fonction vulnérable l'accepte."},
+  {a:'chk-transport', b:'udm', status:'done', label:"H-07 TLS · H-10 roaming",
+    desc:"Ces contrôles vérifient sur l'UDM la posture de transport (TLS vs clair) et la protection du roaming (appel direct sans SEPP)."},
+
+  {a:'opt-http2', b:'nrf', status:'locked', label:"HTTP/2 réel (à faire)",
+    desc:"Extension : remplacer uvicorn (HTTP/1.1) par Hypercorn (HTTP/2 en clair) pour que le transport du cœur soit identique à celui de la production. Les contrats d'API ne changeraient pas."},
+  {a:'opt-pki', b:'guards', status:'locked', label:"vraie mTLS (à faire)",
+    desc:"Extension : remplacer l'en-tête « certificat » modélisé par une vraie authentification mutuelle TLS (certificats X.509), au plus près de la TS 33.501."},
+  {a:'opt-dashboard', b:'report', status:'locked', label:"dashboard (à faire)",
+    desc:"Extension : une interface web de triage au-dessus des rapports JSON (timeline, filtres, rejeu des scénarios d'attaque)."},
+];
+
+const STATUS_LABEL = {done:'VALIDÉ', progress:'EN COURS', locked:'À FAIRE', optional:'OPTIONNEL'};
+
+/* ============ BUILD NETWORK VIEW (moteur générique — ne pas modifier) ============ */
+const world = document.getElementById('world');
+const linesSvg = document.getElementById('lines');
+const byId = {}; NODES.forEach(n=>byId[n.id]=n);
+
+function nodeSize(n){
+  if(n.size==='wide') return {w:220,h:78};
+  if(n.size==='small') return {w:150,h:70};
+  return {w:196,h:76};
+}
+
+NODES.forEach(n=>{
+  const {w} = nodeSize(n);
+  const el = document.createElement('div');
+  el.className = 'node ' + n.status + (n.size==='wide'?' wide':'') + (n.size==='small'?' small':'') + (n.id===NODES[0].id?' root':'');
+  el.style.left = n.x+'px';
+  el.style.top = n.y+'px';
+  el.style.width = w+'px';
+  el.dataset.id = n.id;
+  el.innerHTML = `<div class="badge">${STATUS_LABEL[n.status]}</div>
+    <div class="icon">${n.icon}</div>
+    <div class="title">${n.title}</div>
+    <div class="meta">${n.meta}</div>
+    ${n.concept?'<div class="qmark">💡</div>':''}`;
+  world.appendChild(el);
+  n._el = el;
+});
+
+function centerOf(n){
+  const {w,h} = nodeSize(n);
+  return {x:n.x+w/2, y:n.y+h/2};
+}
+
+const edgeLabelsLayer = document.createElement('div');
+edgeLabelsLayer.style.position='absolute'; edgeLabelsLayer.style.top=0; edgeLabelsLayer.style.left=0;
+world.appendChild(edgeLabelsLayer);
+
+function drawEdges(){
+  linesSvg.innerHTML = '';
+  edgeLabelsLayer.innerHTML = '';
+  EDGES.forEach((e,i)=>{
+    const A = centerOf(byId[e.a]), B = centerOf(byId[e.b]);
+    const mx = (A.x+B.x)/2, my=(A.y+B.y)/2;
+    const d = `M ${A.x} ${A.y} C ${mx} ${A.y}, ${mx} ${B.y}, ${B.x} ${B.y}`;
+
+    const vis = document.createElementNS('http://www.w3.org/2000/svg','path');
+    vis.setAttribute('d', d); vis.setAttribute('class','vis '+e.status); vis.dataset.idx=i;
+    const hit = document.createElementNS('http://www.w3.org/2000/svg','path');
+    hit.setAttribute('d', d); hit.setAttribute('class','hit'); hit.dataset.idx=i;
+
+    linesSvg.appendChild(vis);
+    linesSvg.appendChild(hit);
+
+    const lbl = document.createElement('div');
+    lbl.className='elabel'; lbl.textContent = e.label; lbl.style.left=mx+'px'; lbl.style.top=my+'px';
+    edgeLabelsLayer.appendChild(lbl);
+    e._label = lbl; e._vis = vis;
+
+    hit.addEventListener('mouseenter', ()=>{ vis.classList.add('hoverhi'); lbl.classList.add('show'); });
+    hit.addEventListener('mouseleave', ()=>{ vis.classList.remove('hoverhi'); lbl.classList.remove('show'); });
+    hit.addEventListener('click', (ev)=>{ ev.stopPropagation(); openEdgePanel(e); });
+  });
+}
+drawEdges();
+
+/* ============ PAN / ZOOM ============ */
+const viewport = document.getElementById('viewport');
+let scale = 0.68, panX = 40, panY = 20;
+let dragging=false, lastX=0, lastY=0, moved=false;
+
+function applyTransform(){
+  world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+}
+applyTransform();
+
+viewport.addEventListener('mousedown', e=>{
+  if(e.target.closest('.node')) return;
+  dragging=true; moved=false; lastX=e.clientX; lastY=e.clientY; viewport.classList.add('dragging');
+});
+window.addEventListener('mousemove', e=>{
+  if(!dragging) return;
+  panX += (e.clientX-lastX); panY += (e.clientY-lastY);
+  lastX=e.clientX; lastY=e.clientY; moved=true;
+  applyTransform();
+});
+window.addEventListener('mouseup', ()=>{dragging=false; viewport.classList.remove('dragging');});
+
+viewport.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const delta = e.deltaY>0? -0.08:0.08;
+  scale = Math.min(1.6, Math.max(0.35, scale+delta));
+  applyTransform();
+},{passive:false});
+
+document.getElementById('zoomIn').onclick=()=>{scale=Math.min(1.6,scale+0.12);applyTransform();};
+document.getElementById('zoomOut').onclick=()=>{scale=Math.max(0.35,scale-0.12);applyTransform();};
+document.getElementById('zoomReset').onclick=()=>{scale=0.68;panX=40;panY=20;applyTransform();};
+
+const hint = document.getElementById('hint');
+setTimeout(()=>hint.classList.add('show'), 400);
+setTimeout(()=>hint.classList.remove('show'), 5200);
+
+/* ============ SIDE PANEL ============ */
+const panel = document.getElementById('panel');
+const panelBody = document.getElementById('panelBody');
+
+function badgeBg(s){return {done:'rgba(34,197,94,.18)',progress:'rgba(245,166,35,.18)',locked:'rgba(239,68,68,.15)',optional:'rgba(91,101,119,.2)'}[s];}
+function badgeFg(s){return {done:'#22c55e',progress:'#f5a623',locked:'#ef4444',optional:'#c3cad6'}[s];}
+
+function openPanel(n){
+  let html = `<div class="pbadge" style="background:${badgeBg(n.status)};color:${badgeFg(n.status)};border:1px solid ${badgeFg(n.status)}55;">${STATUS_LABEL[n.status]}</div>
+    <h2>${n.icon} ${n.title}</h2>
+    <div class="pmeta">${n.meta}</div>
+    <p>${n.desc}</p>`;
+
+  if(n.status==='locked'){
+    html += `<div class="locknote">🔒 Cette partie du projet n'est pas encore réalisée. Elle sera détaillée dans le schéma dès qu'elle sera commencée.</div>`;
+  }
+
+  if(n.details && n.details.length){
+    html += `<h4>Détails</h4><ul>${n.details.map(d=>`<li>${d}</li>`).join('')}</ul>`;
+  }
+
+  if(n.proofs && n.proofs.length){
+    html += `<h4>Preuves</h4><div class="proofs">`;
+    n.proofs.forEach(p=>{
+      html += `<figure><img src="${p.src}" onclick="openLightbox('${p.src}')" alt="${p.cap}"><figcaption>${p.cap}</figcaption></figure>`;
+    });
+    html += `</div>`;
+  }
+
+  if(n.concept){
+    html += `<details><summary>Comprendre le concept</summary><p>${n.concept}</p></details>`;
+  }
+
+  panelBody.innerHTML = html;
+  panel.classList.add('open');
+}
+
+function openEdgePanel(e){
+  const A = byId[e.a], B = byId[e.b];
+  const html = `<div class="pbadge" style="background:${badgeBg(e.status)};color:${badgeFg(e.status)};border:1px solid ${badgeFg(e.status)}55;">${STATUS_LABEL[e.status]}</div>
+    <div class="edgecard">
+      <h2>🔗 ${e.label}</h2>
+      <div class="edgeflow"><b>${A.icon} ${A.title}</b><span class="arrow">→</span><b>${B.icon} ${B.title}</b></div>
+      <p>${e.desc}</p>
+    </div>`;
+  panelBody.innerHTML = html;
+  panel.classList.add('open');
+}
+
+world.addEventListener('click', e=>{
+  if(moved){ moved=false; return; }
+  const nodeEl = e.target.closest('.node');
+  if(!nodeEl) return;
+  const n = NODES.find(x=>x.id===nodeEl.dataset.id);
+  openPanel(n);
+});
+
+document.getElementById('panelClose').onclick=()=>panel.classList.remove('open');
+
+function openLightbox(src){
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightbox').style.display='flex';
+}
+document.getElementById('lightbox').onclick=function(){this.style.display='none';};
+
+/* ============ VIEW SWITCH ============ */
+const btnNetwork = document.getElementById('btnNetwork');
+const btnProgress = document.getElementById('btnProgress');
+const progressView = document.getElementById('progressView');
+
+btnNetwork.onclick=()=>{
+  btnNetwork.classList.add('active'); btnProgress.classList.remove('active');
+  progressView.classList.remove('show'); viewport.classList.remove('hidden');
+  document.getElementById('legend').style.display='block';
+  document.getElementById('zoomctl').style.display='flex';
+};
+btnProgress.onclick=()=>{
+  btnProgress.classList.add('active'); btnNetwork.classList.remove('active');
+  progressView.classList.add('show'); viewport.classList.add('hidden');
+  panel.classList.remove('open');
+  document.getElementById('legend').style.display='none';
+  document.getElementById('zoomctl').style.display='none';
+  animateBars();
+};
+
+/* ============ PROGRESSION VIEW — DONNÉES D'EXEMPLE ============ */
+const PHASES = [
+  {name:'0. Socle commun', pct:100, tasks:[
+    ['x',"Configuration + 11 interrupteurs (config.py)"],
+    ['x',"Modèles 3GPP : NFProfile, NFService (models.py)"],
+    ['x',"Jetons OAuth2/JWT : signer, vérifier, forger (jwt_utils.py)"],
+    ['x',"Chiffrement SUCI — ECIES Profil A (suci.py)"],
+    ['x',"Gardes de sécurité réutilisables (security.py)"],
+    ['x',"Client d'enregistrement / découverte (registry_client.py)"],
+  ]},
+  {name:'1. Cœur 5G — fonctions réseau', pct:100, tasks:[
+    ['x',"NRF : annuaire + découverte + serveur OAuth2"],
+    ['x',"AMF : orchestration de l'enregistrement"],
+    ['x',"UDM : deux services (sdm / uecm)"],
+    ['x',"AUSF : déchiffrement du SUCI (SIDF)"],
+    ['x',"SMF : sessions PDU"],
+    ['x',"SEPP : proxy de roaming N32"],
+    ['x',"Lancement des 7 serveurs en un seul processus (run_lab.py)"],
+  ]},
+  {name:'2. Autorisation & vie privée', pct:100, tasks:[
+    ['x',"Flux complet AMF → NRF → AUSF de bout en bout"],
+    ['x',"Vérif. jeton : signature, scope, audience, expiration"],
+    ['x',"SUPI dissimulé → 5G-GUTI renvoyé à l'UE"],
+    ['x',"Médiation SEPP exigée pour le roaming"],
+    ['x',"Anti-rejeu du SUCI (contrôle de fraîcheur)"],
+  ]},
+  {name:'3. Scanner HERMES', pct:100, tasks:[
+    ['x',"11 contrôles actifs (H-01 … H-11)"],
+    ['x',"Moteur de scan boîte noire (sans lire la config)"],
+    ['x',"Rapport console + JSON + Markdown"],
+    ['x',"Sévérités + réf. 3GPP + remédiations"],
+  ]},
+  {name:'4. Validation & outillage', pct:100, tasks:[
+    ['x',"13/13 scénarios de bout en bout"],
+    ['x',"Cœur conforme → 0 alerte (zéro faux positif)"],
+    ['x',"Cœur 100% vulnérable → 11 alertes"],
+    ['x',"Lanceur Windows natif (hermes.ps1)"],
+    ['x',"README + schéma interactif"],
+  ]},
+  {name:'5. Extensions (optionnel)', pct:0, tasks:[
+    ['opt',"HTTP/2 réel (Hypercorn / h2c)"],
+    ['opt',"TLS + PKI mTLS réelle (certificats X.509)"],
+    ['opt',"Dashboard web de triage des alertes"],
+    ['opt',"Persistance des rapports + historique"],
+  ]},
+];
+
+let selectedPhase = null;
+
+function buildProgressView(){
+  const statsRow = document.getElementById('statsRow');
+  statsRow.innerHTML = `
+    <div class="stat"><div class="num">6+1</div><div class="lbl">fonctions réseau + scanner</div></div>
+    <div class="stat"><div class="num">11</div><div class="lbl">contrôles de sécurité (H-01…H-11)</div></div>
+    <div class="stat"><div class="num">13/13</div><div class="lbl">scénarios d'audit réussis</div></div>
+    <div class="stat"><div class="num">5/5</div><div class="lbl">phases livrées (hors option)</div></div>
+  `;
+
+  const rows = document.getElementById('chartRows');
+  rows.innerHTML = PHASES.map((p,i)=>`
+    <div class="chartrow" data-i="${i}">
+      <div class="cname"><span class="caret">▸</span>${p.name}</div>
+      <div class="barwrap"><span data-pct="${p.pct}" style="width:0"></span></div>
+      <div class="cpct">${p.pct}%</div>
+    </div>`).join('');
+
+  rows.querySelectorAll('.chartrow').forEach(r=>{
+    r.addEventListener('click', ()=>selectPhase(parseInt(r.dataset.i)));
+  });
+}
+
+function selectPhase(i){
+  const rows = document.querySelectorAll('.chartrow');
+  const detail = document.getElementById('phaseDetail');
+  const inner = document.getElementById('phaseDetailInner');
+
+  if(selectedPhase===i){
+    selectedPhase=null;
+    detail.classList.remove('open');
+    rows.forEach(r=>r.classList.remove('selected'));
+    return;
+  }
+  selectedPhase=i;
+  rows.forEach(r=>r.classList.toggle('selected', parseInt(r.dataset.i)===i));
+  const p = PHASES[i];
+  const items = p.tasks.map(([m,t])=>{
+    const mark = m==='x'?'✔':(m==='dash'?'●':(m==='opt'?'~':'○'));
+    const cls = m==='x'?'x':(m==='dash'?'dash':(m==='opt'?'opt':'empty'));
+    return `<li class="${cls}"><span class="m">${mark}</span><span>${t}</span></li>`;
+  }).join('');
+  inner.innerHTML = `<h4 style="margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);">${p.name} — ${p.pct}%</h4><ul class="tasklist">${items}</ul>`;
+  detail.classList.add('open');
+}
+
+function animateBars(){
+  document.querySelectorAll('.barwrap > span').forEach(s=>{
+    const pct = s.dataset.pct;
+    requestAnimationFrame(()=>{ s.style.width = pct+'%'; });
+  });
+}
+
+buildProgressView();
+
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){ panel.classList.remove('open'); document.getElementById('lightbox').style.display='none'; }
+});
+</script>
+</body>
+</html>

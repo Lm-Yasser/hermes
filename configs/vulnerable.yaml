@@ -1,0 +1,35 @@
+# Cœur 5G VULNÉRABLE : les 11 gardes sont désactivées.
+# Le scanner HERMES doit lever EXACTEMENT 11 alertes (H-01 à H-11) ici.
+# Chaque « false » reproduit une vraie erreur de configuration vue en production.
+
+host: "127.0.0.1"
+
+plmn:
+  home:
+    mcc: "208"
+    mnc: "93"
+  visited:
+    mcc: "310"
+    mnc: "260"
+
+ports:
+  nrf: 8000
+  amf: 8010
+  smf: 8020
+  udm: 8030
+  ausf: 8040
+  sepp_home: 8050
+  sepp_visited: 8051
+
+security:
+  nrf_require_nf_authentication: false   # H-01 : n'importe qui peut usurper une NF
+  oauth2_required: false                 # H-02 : services ouverts sans jeton
+  validate_token_signature: false        # H-03 : signature non vérifiée (alg:none accepté)
+  validate_token_scope: false            # H-04 : scope ignoré
+  validate_token_expiry: false           # H-05 : jetons périmés acceptés
+  validate_token_audience: false         # H-06 : audience ignorée
+  tls_enabled: false                     # H-07 : SBI en clair
+  conceal_supi: false                    # H-08 : SUPI renvoyé en clair
+  discovery_require_authorization: false # H-09 : annuaire ouvert à tous
+  sepp_enabled: false                    # H-10 : roaming sans SEPP (N32 exposé)
+  suci_enforce_freshness: false          # H-11 : rejeu de SUCI accepté
